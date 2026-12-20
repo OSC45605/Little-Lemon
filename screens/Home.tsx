@@ -1,6 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useFocusEffect } from "@react-navigation/native";
-import * as SQLite from "expo-sqlite";
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -13,18 +12,20 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-const API_URL =
-  "https://raw.githubusercontent.com/Meta-Mobile-Developer-PC/Working-With-Data-API/main/capstone.json";
-const PROFILE_KEY = "profileData";
+// Importer komponentene og database-funksjonene dine:
+import Filters from "../components/Filtes";
+import HeroBanner from "../components/HeroBanner";
+import {
+  createTable,
+  filterByQueryAndCategories,
+  getMenuItems,
+  MenuItem,
+  saveMenuItems,
+} from "../Database/Database";
 
-type MenuItem = {
-  id: string;
-  name: string;
-  price: number;
-  description: string;
-  image: string;
-  category: string;
-};
+const API_URL = "https://githubusercontent.com";
+const PROFILE_KEY = "profileData";
+const CATEGORIES = ["Starters", "Mains", "Desserts", "Drinks"];
 
 type ProfileData = {
   avatar: string | null;
@@ -35,6 +36,11 @@ type ProfileData = {
 export default function Home({ navigation }: { navigation: any }) {
   const [menu, setMenu] = useState<MenuItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [searchBarText, setSearchBarText] = useState("");
+  const [query, setQuery] = useState("");
+  const [filterSelections, setFilterSelections] = useState<boolean[]>(
+    CATEGORIES.map(() => false),
+  );
   const [profile, setProfile] = useState<ProfileData>({
     avatar: null,
     firstName: "",
@@ -62,40 +68,21 @@ export default function Home({ navigation }: { navigation: any }) {
     }, []),
   );
 
+  // Hent meny ved oppstart ved hjelp av funksjonene fra database.ts
   useEffect(() => {
     const loadMenu = async () => {
       try {
-        const db = await SQLite.openDatabaseAsync("little_lemon");
-        await db.execAsync(
-          "CREATE TABLE IF NOT EXISTS menu (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, price REAL, description TEXT, image TEXT, category TEXT);",
-        );
+        await createTable();
+        let storedItems = await getMenuItems();
 
-        const storedItems = await db.getAllAsync<any>("SELECT * FROM menu;");
-
-        if (storedItems.length > 0) {
-          setMenu(
-            storedItems.map((item) => ({ ...item, id: String(item.id) })),
-          );
-        } else {
+        if (storedItems.length === 0) {
           const response = await fetch(API_URL);
           const json = await response.json();
-
-          for (const item of json.menu) {
-            await db.runAsync(
-              "INSERT INTO menu (name, price, description, image, category) VALUES (?, ?, ?, ?, ?);",
-              [
-                item.name,
-                item.price,
-                item.description,
-                item.image,
-                item.category ?? "",
-              ],
-            );
-          }
-
-          const newItems = await db.getAllAsync<any>("SELECT * FROM menu;");
-          setMenu(newItems.map((item) => ({ ...item, id: String(item.id) })));
+          await saveMenuItems(json.menu);
+          storedItems = await getMenuItems();
         }
+
+        setMenu(storedItems);
       } catch (error) {
         console.log("SQLite feil:", error);
       } finally {
@@ -105,6 +92,46 @@ export default function Home({ navigation }: { navigation: any }) {
 
     loadMenu();
   }, []);
+
+  // Debounce søk med 500ms
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setQuery(searchBarText);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [searchBarText]);
+
+  // Filtrer menyen med funksjonen fra database.ts
+  useEffect(() => {
+    const applyFilters = async () => {
+      try {
+        const activeCategories = CATEGORIES.filter((_, index) => {
+          if (filterSelections.every((selected) => !selected)) {
+            return true;
+          }
+          return filterSelections[index];
+        });
+
+        const filteredItems = await filterByQueryAndCategories(
+          query,
+          activeCategories,
+        );
+        setMenu(filteredItems);
+      } catch (error) {
+        console.log("Filtreringsfeil:", error);
+      }
+    };
+
+    if (!isLoading) {
+      applyFilters();
+    }
+  }, [filterSelections, query, isLoading]);
+
+  const handleCategoryPress = (index: number) => {
+    const updated = [...filterSelections];
+    updated[index] = !updated[index];
+    setFilterSelections(updated);
+  };
 
   const initials = `${profile.firstName.trim().charAt(0)}${profile.lastName
     .trim()
@@ -121,7 +148,7 @@ export default function Home({ navigation }: { navigation: any }) {
       </View>
       <Image
         source={{
-          uri: `https://github.com/Meta-Mobile-Developer-PC/Working-With-Data-API/blob/main/images/${item.image}?raw=true`,
+          uri: `https://github.com{item.image}?raw=true`,
         }}
         style={styles.itemImage}
       />
@@ -130,6 +157,7 @@ export default function Home({ navigation }: { navigation: any }) {
 
   return (
     <SafeAreaView style={styles.container}>
+      {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerSpacer} />
         <View style={styles.brandRow}>
@@ -158,6 +186,19 @@ export default function Home({ navigation }: { navigation: any }) {
         </Pressable>
       </View>
 
+      {/* Egne komponenter */}
+      <HeroBanner
+        searchBarText={searchBarText}
+        onSearchChange={setSearchBarText}
+      />
+
+      <Filters
+        sections={CATEGORIES}
+        selections={filterSelections}
+        onChange={handleCategoryPress}
+      />
+
+      {/* Menyliste */}
       {isLoading ? (
         <ActivityIndicator size="large" color="#495E57" style={styles.loader} />
       ) : (
@@ -184,8 +225,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 16,
     paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: "#EDEFEE",
   },
   headerSpacer: {
     width: 40,
