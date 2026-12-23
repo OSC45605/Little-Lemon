@@ -22,9 +22,7 @@ export default function HeroBanner({
           </Text>
         </View>
         <Image
-          source={{
-            uri: "https://github.com",
-          }}
+          source={require("../assets/images/hero-image.png")}
           style={styles.heroImage}
         />
       </View>

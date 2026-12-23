@@ -23,7 +23,14 @@ import {
   saveMenuItems,
 } from "../Database/Database";
 
-const API_URL = "https://githubusercontent.com";
+const API_URL =
+  "https://raw.githubusercontent.com/" +
+  "Meta-Mobile-Developer-PC/Working-With-Data-API/main/capstone.json";
+
+const IMAGE_BASE_URL =
+  "https://raw.githubusercontent.com/" +
+  "Meta-Mobile-Developer-PC/Working-With-Data-API/main/images/";
+
 const PROFILE_KEY = "profileData";
 const CATEGORIES = ["Starters", "Mains", "Desserts", "Drinks"];
 
@@ -84,7 +91,7 @@ export default function Home({ navigation }: { navigation: any }) {
 
         setMenu(storedItems);
       } catch (error) {
-        console.log("SQLite feil:", error);
+        console.log("SQLite error", error);
       } finally {
         setIsLoading(false);
       }
@@ -118,7 +125,7 @@ export default function Home({ navigation }: { navigation: any }) {
         );
         setMenu(filteredItems);
       } catch (error) {
-        console.log("Filtreringsfeil:", error);
+        console.log("Filtering error:", error);
       }
     };
 
@@ -148,7 +155,7 @@ export default function Home({ navigation }: { navigation: any }) {
       </View>
       <Image
         source={{
-          uri: `https://github.com{item.image}?raw=true`,
+          uri: `${IMAGE_BASE_URL}${item.image}`,
         }}
         style={styles.itemImage}
       />
