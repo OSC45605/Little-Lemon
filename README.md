@@ -1,6 +1,6 @@
 ### Low-Fidelity Wireframe
 
-![Little Lemon lo-fi](screenshots/Little%20Lemon%20lo-fi.png)
+![Little Lemon lo-fi](screenshots/Little%20Lemon%20lo-fi.jpg)
 
 ### High-Fidelity Design
 
