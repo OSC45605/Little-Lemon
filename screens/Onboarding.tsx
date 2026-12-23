@@ -53,6 +53,7 @@ export default function Onboarding({ onCompleteOnboarding }: OnboardingProps) {
           value={firstName}
           onChangeText={setFirstName}
           placeholder="First name here"
+          placeholderTextColor="#8E8E93"
         />
 
         <Text style={styles.label}>Email</Text>
@@ -60,7 +61,8 @@ export default function Onboarding({ onCompleteOnboarding }: OnboardingProps) {
           style={styles.input}
           value={email}
           onChangeText={setEmail}
-          placeholder="insert email address here"
+          placeholder="Email address here"
+          placeholderTextColor="#8E8E93"
           keyboardType="email-address"
           autoCapitalize="none"
         />
